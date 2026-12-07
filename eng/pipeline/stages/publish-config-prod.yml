@@ -17,12 +17,14 @@ parameters:
   - name: stagingRepoPrefix
     type: string
     default: "build-staging/"
-  # Images will have this prefix added to their repo name when pushed to the
-  # publishing ACR. If the trailing slash is omitted, it will not be added
-  # automatically.
+  # Images will have this prefix added to their repo name when pushed to the publishing ACR.
   - name: publishRepoPrefix
     type: string
     default: "public/"
+    values:
+      - public/
+      - private/internal/
+      - dev/
   # This template will have the publishConfig, internalProjectName, and
   # publicProjectName parameters passed to it automatically.
   - name: stagesTemplate
@@ -59,7 +61,12 @@ stages:
           repoPrefix: "${{ parameters.stagingRepoPrefix }}${{ parameters.sourceBuildPipelineRunId }}/"
         PublishRegistry:
           server: $(acr.server)
-          repoPrefix: "${{ parameters.publishRepoPrefix }}"
+          ${{ if eq(parameters.publishRepoPrefix, 'public/') }}:
+            repoPrefix: public/
+          ${{ if eq(parameters.publishRepoPrefix, 'private/internal/') }}:
+            repoPrefix: private/internal/
+          ${{ if eq(parameters.publishRepoPrefix, 'dev/') }}:
+            repoPrefix: dev/
         RegistryAuthentication:
           - server: $(acr-staging.server)
             resourceGroup: $(acr-staging.resourceGroup)
