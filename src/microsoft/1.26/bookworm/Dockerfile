@@ -14,7 +14,7 @@ RUN set -eux; \
 
 ENV PATH /usr/local/go/bin:$PATH
 
-ENV GOLANG_VERSION 1.26.11
+ENV GOLANG_VERSION 1.26.12
 
 RUN set -eux; \
 	now="$(date '+%s')"; \
@@ -23,19 +23,19 @@ RUN set -eux; \
 	urlSig=; \
 	case "$arch" in \
 		'amd64') \
-			url='https://download.visualstudio.microsoft.com/download/pr/54cd6c58-3476-493c-8076-398285e69f34/ea9353fcf64a4653a95954f8aace37c5/go1.26.11-20261110.4.linux-amd64.tar.gz'; \
-			urlSig='https://download.visualstudio.microsoft.com/download/pr/54cd6c58-3476-493c-8076-398285e69f34/ade0715650ab1fbb12753d71b70f8dc8/go1.26.11-20261110.4.linux-amd64.tar.gz.sig'; \
-			sha256='6d91a8577474f1318d01a2d03e41bc5b43fedb4c4971a3d4967d7ddf052ccc0f'; \
+			url='https://download.visualstudio.microsoft.com/download/pr/123b8de5-5c22-413b-bc38-d1bd087fec22/e7d6c7daa9bb0c739fe7216a6ef1c9b2/go1.26.12-20261208.2.linux-amd64.tar.gz'; \
+			urlSig='https://download.visualstudio.microsoft.com/download/pr/123b8de5-5c22-413b-bc38-d1bd087fec22/24b774d321f658d0bbd517d0d46b23e7/go1.26.12-20261208.2.linux-amd64.tar.gz.sig'; \
+			sha256='adf6cdb21ae0273a2a43ea1dc292506b671f8c60ec632db56c769089604e2306'; \
 			;; \
 		'armhf') \
-			url='https://download.visualstudio.microsoft.com/download/pr/54cd6c58-3476-493c-8076-398285e69f34/9f91cae3f0e27e31b1cb1170cedd10ee/go1.26.11-20261110.4.linux-armv6l.tar.gz'; \
-			urlSig='https://download.visualstudio.microsoft.com/download/pr/54cd6c58-3476-493c-8076-398285e69f34/c2a193be00525c4b33558001952b2c70/go1.26.11-20261110.4.linux-armv6l.tar.gz.sig'; \
-			sha256='3a826585cccf0b98ad52f4225477339d3abe39539005ea761d561e1514720911'; \
+			url='https://download.visualstudio.microsoft.com/download/pr/123b8de5-5c22-413b-bc38-d1bd087fec22/7061e365606e2dc4b54f6410a9d3b7d0/go1.26.12-20261208.2.linux-armv6l.tar.gz'; \
+			urlSig='https://download.visualstudio.microsoft.com/download/pr/123b8de5-5c22-413b-bc38-d1bd087fec22/f2bbffc679856eff3ccaf9fd3c725abb/go1.26.12-20261208.2.linux-armv6l.tar.gz.sig'; \
+			sha256='eab09df31e6066fcfb3459317a0322377eefad89aca265dffc0067b02cd0b8ce'; \
 			;; \
 		'arm64') \
-			url='https://download.visualstudio.microsoft.com/download/pr/54cd6c58-3476-493c-8076-398285e69f34/f5772b3fb456c9e831f3cc1cc5486687/go1.26.11-20261110.4.linux-arm64.tar.gz'; \
-			urlSig='https://download.visualstudio.microsoft.com/download/pr/54cd6c58-3476-493c-8076-398285e69f34/561530097209194c1db4fe0042af3abe/go1.26.11-20261110.4.linux-arm64.tar.gz.sig'; \
-			sha256='8a172f6279aca03e4a001262eee5e8d90ee79d9dcb8f55f539fcec11fee0029f'; \
+			url='https://download.visualstudio.microsoft.com/download/pr/123b8de5-5c22-413b-bc38-d1bd087fec22/bda61f7c371b39ca2c6aff7d70697eb0/go1.26.12-20261208.2.linux-arm64.tar.gz'; \
+			urlSig='https://download.visualstudio.microsoft.com/download/pr/123b8de5-5c22-413b-bc38-d1bd087fec22/c042791e8f650e813f3e4ae5b05188c8/go1.26.12-20261208.2.linux-arm64.tar.gz.sig'; \
+			sha256='22978dc39c656a9a7ebc7f9b4c16229aab5c935c5432f97cd25b5dac5c30720e'; \
 			;; \
 		*) echo >&2 "error: unsupported architecture '$arch' (likely packaging update needed)"; exit 1 ;; \
 	esac; \
@@ -155,7 +155,7 @@ RUN set -eux; \
 	fi; \
 	rm -rf /var/lib/apt/lists/*
 
-ENV GOLANG_VERSION 1.26.11
+ENV GOLANG_VERSION 1.26.12
 
 # don't auto-upgrade the gotoolchain
 # https://github.com/docker-library/golang/issues/472
