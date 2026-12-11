@@ -26,16 +26,19 @@ RUN set -eux; \
 			url='https://download.visualstudio.microsoft.com/download/pr/971fdf43-2559-46d0-a95a-0934e911eaf2/1091eb85a2b65c3e12351da75ff1b9cf/go1.27.5-20261208.1.linux-amd64.tar.gz'; \
 			urlSig='https://download.visualstudio.microsoft.com/download/pr/971fdf43-2559-46d0-a95a-0934e911eaf2/f4756f7a042b18930c3a5f1ff4612b42/go1.27.5-20261208.1.linux-amd64.tar.gz.sig'; \
 			sha256='189cf0e2b974c60675c9a6922d67fd960886c17170991289f953abbb9fd20c14'; \
+			goarch='amd64'; \
 			;; \
 		'armhf') \
 			url='https://download.visualstudio.microsoft.com/download/pr/971fdf43-2559-46d0-a95a-0934e911eaf2/a9d0409017ac8a27cfe97bebf2f95d17/go1.27.5-20261208.1.linux-armv6l.tar.gz'; \
 			urlSig='https://download.visualstudio.microsoft.com/download/pr/971fdf43-2559-46d0-a95a-0934e911eaf2/58f665cac74ddc54f307a67d863b9925/go1.27.5-20261208.1.linux-armv6l.tar.gz.sig'; \
 			sha256='075c5ac5aafb56fd84767bf8c3a0a2fc669f93070f3e673037abced04c1e1147'; \
+			goarch='arm'; \
 			;; \
 		'arm64') \
 			url='https://download.visualstudio.microsoft.com/download/pr/971fdf43-2559-46d0-a95a-0934e911eaf2/8fcfb060ba914b0d1d64d855a98b3fef/go1.27.5-20261208.1.linux-arm64.tar.gz'; \
 			urlSig='https://download.visualstudio.microsoft.com/download/pr/971fdf43-2559-46d0-a95a-0934e911eaf2/0a006adfdcf1338d33c60d2d2a49f0e3/go1.27.5-20261208.1.linux-arm64.tar.gz.sig'; \
 			sha256='42a6032381c0c0cbe083016fb1a8f05f0813bf2b4cbb546d73817301d7887701'; \
+			goarch='arm64'; \
 			;; \
 		*) echo >&2 "error: unsupported architecture '$arch' (likely packaging update needed)"; exit 1 ;; \
 	esac; \
@@ -84,6 +87,9 @@ RUN set -eux; \
 	\
 	tar -C /usr/local -xzf go.tgz; \
 	rm go.tgz; \
+	if [ "$(head -n 1 /usr/local/go/VERSION)" != "go$GOLANG_VERSION" ] || [ "$(cat /usr/local/go/MICROSOFT_REVISION)" != '1' ]; then \
+		echo >&2 'Unexpected Microsoft Go release metadata'; exit 1; \
+	fi; \
 	\
 # save the timestamp from the tarball so we can restore it for reproducibility, if necessary (see below)
 	SOURCE_DATE_EPOCH="$(stat -c '%Y' /usr/local/go)"; \
@@ -114,7 +120,7 @@ RUN set -eux; \
 	touch -t "$touchy" /target/usr/local /target/usr /target; \
 	\
 # smoke test
-	go version; \
+	[ "$(GOTOOLCHAIN=local GODEBUG=ms_version=1 /usr/local/go/bin/go version)" = "go version go1.27.5-1-microsoft linux/$goarch" ]; \
 # make sure our reproducibile timestamp is probably still correct (best-effort inline reproducibility test)
 	epoch="$(stat -c '%Y' /target/usr/local/go)"; \
 	[ "$SOURCE_DATE_EPOCH" = "$epoch" ]

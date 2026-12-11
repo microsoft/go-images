@@ -7,7 +7,7 @@
 ARG REPO=mcr.microsoft.com/oss/go/microsoft/golang
 # It's easy to download Go and install it in server core, but not nanoserver. So, to build
 # nanoserver, copy over the server core installation.
-ARG DOWNLOADER_TAG=1.27.5-windowsservercore-ltsc2022
+ARG DOWNLOADER_TAG=1.27.5-1-windowsservercore-ltsc2022
 FROM $REPO:$DOWNLOADER_TAG AS downloader
 
 FROM mcr.microsoft.com/windows/nanoserver:ltsc2022
@@ -31,6 +31,8 @@ ENV GOLANG_VERSION 1.27.5
 
 # Docker's Windows path parsing is absolutely *cursed*; please just trust me on this one -Tianon
 COPY --from=downloader ["C:\\\\Program Files\\\\Go","C:\\\\Program Files\\\\Go"]
-RUN go version
+RUN set "GOTOOLCHAIN=local" && set "GODEBUG=ms_version=1" && \
+	(for /f "delims=" %v in ('go version') do if "%v"=="go version go1.27.5-1-microsoft windows/amd64" exit /b 0) & \
+	exit /b 1
 
 WORKDIR $GOPATH

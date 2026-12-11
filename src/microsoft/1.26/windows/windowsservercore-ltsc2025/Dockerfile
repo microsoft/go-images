@@ -80,8 +80,12 @@ RUN $url = 'https://download.visualstudio.microsoft.com/download/pr/123b8de5-5c2
 	Write-Host 'Removing ...'; \
 	Remove-Item go.zip -Force; \
 	\
-	Write-Host 'Verifying install ("go version") ...'; \
-	go version; \
+	$root = 'C:\Program Files\Go'; \
+	if ((Get-Content (Join-Path $root 'VERSION') -TotalCount 1) -cne ('go' + $env:GOLANG_VERSION) -or \
+		(Get-Content (Join-Path $root 'MICROSOFT_REVISION') -Raw).TrimEnd([char]13, [char]10) -cne '1') { throw 'Unexpected Microsoft Go release metadata' }; \
+	$env:GOTOOLCHAIN = 'local'; $env:GODEBUG = 'ms_version=1'; \
+	$version = & (Join-Path $root 'bin\go.exe') version; \
+	if ($LASTEXITCODE -ne 0 -or $version -cne 'go version go1.26.12-1-microsoft windows/amd64') { throw ('Unexpected Go version: ' + $version) }; \
 	\
 	Write-Host 'Complete.';
 

@@ -44,3 +44,8 @@ there are some extra things to consider:
   once per major version. It determines the version to tag `1`.
 * The `preferredVariant` key determines the platform to use in tags that don't
   include a specific platform, like `1.16.6` (vs. `1.16.6-buster`).
+
+After extraction, the build checks the first line of `VERSION`, the
+`MICROSOFT_REVISION` file, and the Microsoft-specific `go version` output
+(`GODEBUG=ms_version=1`) against the requested release.
+Nano Server copies the Server Core installation for the same Microsoft revision.
