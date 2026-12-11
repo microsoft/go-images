@@ -8,7 +8,7 @@ Subject: [PATCH] Add Azure Linux, FIPS, package upgrade
  1 file changed, 104 insertions(+), 1 deletion(-)
 
 diff --git a/Dockerfile-linux.template b/Dockerfile-linux.template
-index e6c70a00b82f3b..b35f48860f584d 100644
+index 883c8ec56d86f0..96ed388d518feb 100644
 --- a/Dockerfile-linux.template
 +++ b/Dockerfile-linux.template
 @@ -4,9 +4,40 @@
@@ -165,7 +165,7 @@ index e6c70a00b82f3b..b35f48860f584d 100644
  		gcc \
  		libc6-dev \
  		make \
- 		pkg-config \
+ 		pkgconf \
 +{{
 +	if is_fips then (
 +-}}
