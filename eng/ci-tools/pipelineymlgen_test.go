@@ -17,20 +17,19 @@ func TestPipelineGenReproducible(t *testing.T) {
 }
 
 func TestRollingPublicationPreview(t *testing.T) {
-	// The preview is read-only. Point it at a pushed ref containing the changed templates.
 	if os.Getenv("GO_IMAGES_PREVIEW") != "1" {
 		t.Skip("set GO_IMAGES_PREVIEW=1 to run the authenticated Azure DevOps preview")
 	}
 	previewRef := os.Getenv("GO_IMAGES_PREVIEW_REF")
 	if previewRef == "" {
-		t.Fatal("set GO_IMAGES_PREVIEW_REF to a pushed branch containing the pipeline changes")
+		t.Fatal("set GO_IMAGES_PREVIEW_REF to an Azure Repos ref containing the pipeline changes")
 	}
 	for _, test := range []struct {
-		name         string
-		pipelineFile string
-		params       map[string]string
-		wantYAML     []string
-		wantError    string
+		name       string
+		unofficial bool
+		params     map[string]string
+		wantYAML   []string
+		wantError  string
 	}{
 		{name: "current build", wantYAML: []string{"--repo-prefix 'public/'", "build-staging/$(Build.BuildId)/"}},
 		{
@@ -52,33 +51,29 @@ func TestRollingPublicationPreview(t *testing.T) {
 		{name: "quoted build ID", params: map[string]string{"sourceBuildPipelineRunId": `"123"`}, wantError: "Unable to convert from String to Number"},
 		{name: "out of range build ID", params: map[string]string{"sourceBuildPipelineRunId": "2147483648"}, wantError: "sourceBuildPipelineRunId must be"},
 		{
-			name:         "unofficial dev default",
-			pipelineFile: "go-docker-rolling-internal-pipeline-unofficial.yml",
-			wantYAML:     []string{"--repo-prefix 'dev/'"},
+			name:       "unofficial dev default",
+			unofficial: true,
+			wantYAML:   []string{"--repo-prefix 'dev/'"},
 		},
 		{
-			name:         "unofficial rejects public prefix",
-			pipelineFile: "go-docker-rolling-internal-pipeline-unofficial.yml",
-			params:       map[string]string{"publishRepoPrefix": "public/"},
-			wantError:    "publishRepoPrefix",
+			name:       "unofficial rejects public prefix",
+			unofficial: true,
+			params:     map[string]string{"publishRepoPrefix": "public/"},
+			wantError:  "publishRepoPrefix",
 		},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			pipelineFile := test.pipelineFile
-			if pipelineFile == "" {
-				pipelineFile = "go-docker-rolling-internal-pipeline.yml"
-			}
-			pipelineYAML, err := os.ReadFile("../pipeline/" + pipelineFile)
-			if err != nil {
-				t.Fatal(err)
+			pipelineID := "1023"
+			if test.unofficial {
+				pipelineID = "1492"
 			}
 			params := test.params
 			if params == nil {
 				params = map[string]string{}
 			}
+			// Load the pipeline YAML and its templates from the same ref.
 			body, err := json.Marshal(map[string]any{
 				"previewRun":         true,
-				"yamlOverride":       string(pipelineYAML),
 				"templateParameters": params,
 				"resources": map[string]any{
 					"repositories": map[string]any{
@@ -90,7 +85,7 @@ func TestRollingPublicationPreview(t *testing.T) {
 				t.Fatal(err)
 			}
 			cmd := exec.CommandContext(t.Context(), "az", "rest", "--method", "post",
-				"--uri", "https://dev.azure.com/dnceng/internal/_apis/pipelines/1023/preview?api-version=7.1",
+				"--uri", "https://dev.azure.com/dnceng/internal/_apis/pipelines/"+pipelineID+"/preview?api-version=7.1",
 				"--resource", "499b84ac-1321-427f-aa17-267ca6975798", "--body", string(body),
 				"--only-show-errors", "--query", "finalYaml", "-o", "tsv")
 			out, err := cmd.CombinedOutput()
