@@ -12,15 +12,24 @@ download.visualstudio.microsoft.com don't support adding a ".sig" suffix
 to the main tar.gz file URL. Other parts of the URL are random strings
 that are unique for each file. So, use the pgpSignatureUrl entry present
 in the Microsoft build of Go versions.json.
+
+Check the installed version and Microsoft revision on both platforms.
 ---
- Dockerfile-linux.template | 32 +++++++++++++++++++++++++++++++-
- 1 file changed, 31 insertions(+), 1 deletion(-)
+ Dockerfile-linux.template              | 41 +++++++++++++++++++++++++++++++++-
+ Dockerfile-windows-servercore.template |  9 ++++++--
+ 2 files changed, 47 insertions(+), 3 deletions(-)
 
 diff --git a/Dockerfile-linux.template b/Dockerfile-linux.template
-index 6af4ce94203d7b..e6c70a00b82f3b 100644
+index 6af4ce94203d7b..458b2367e0ae0b 100644
 --- a/Dockerfile-linux.template
 +++ b/Dockerfile-linux.template
-@@ -78,6 +78,7 @@ RUN set -eux; \
+@@ -1,4 +1,5 @@
+ {{
++	import "toolchain" as ms {search: "."};
+ 	def is_alpine:
+ 		env.variant | startswith("alpine")
+ 	;
+@@ -78,6 +79,7 @@ RUN set -eux; \
  {{ ) end -}}
  {{ if env.version != "tip" then ( -}}
  	url=; \
@@ -28,15 +37,17 @@ index 6af4ce94203d7b..e6c70a00b82f3b 100644
  {{ ) else "" end -}}
  	case "$arch" in \
  {{
-@@ -95,6 +96,7 @@ RUN set -eux; \
+@@ -95,7 +97,9 @@ RUN set -eux; \
  		{{ $osArch | @sh }}) \
  {{ if env.version != "tip" then ( -}}
  			url={{ .url | @sh }}; \
 +			urlSig={{ .pgpSignatureUrl | @sh }}; \
  			sha256={{ .sha256 | @sh }}; \
++			goarch={{ .env.GOARCH | @sh }}; \
  {{ ) else ( -}}
  			export {{ .env | to_entries | sort_by(.key) | map(.key + "=" + (.value | @sh)) | join(" ") }}; \
-@@ -108,12 +110,40 @@ RUN set -eux; \
+ {{ ) end -}}
+@@ -108,12 +112,40 @@ RUN set -eux; \
  	esac; \
  	\
  {{ if env.version != "tip" then ( -}}
@@ -78,3 +89,49 @@ index 6af4ce94203d7b..e6c70a00b82f3b 100644
  # https://www.google.com/linuxrepositories/
  	gpg --batch --keyserver keyserver.ubuntu.com --recv-keys 'EB4C 1BFD 4F04 2F6D DDCC  EC91 7721 F63B D38B 4796'; \
  # let's also fetch the specific subkey of that key explicitly that we expect "go.tgz.asc" to be signed by, just to make sure we definitely have it
+@@ -124,6 +156,9 @@ RUN set -eux; \
+ 	\
+ 	tar -C /usr/local -xzf go.tgz; \
+ 	rm go.tgz; \
++	if [ "$(head -n 1 /usr/local/go/VERSION)" != "go$GOLANG_VERSION" ] || [ "$(cat /usr/local/go/MICROSOFT_REVISION)" != '{{ ms::revision }}' ]; then \
++		echo >&2 'Unexpected Microsoft Go release metadata'; exit 1; \
++	fi; \
+ 	\
+ # save the timestamp from the tarball so we can restore it for reproducibility, if necessary (see below)
+ 	SOURCE_DATE_EPOCH="$(stat -c '%Y' /usr/local/go)"; \
+@@ -202,7 +237,11 @@ RUN set -eux; \
+ 	\
+ {{ ) else "" end -}}
+ # smoke test
++{{ if env.version != "tip" then ( -}}
++	[ "$(GOTOOLCHAIN=local GODEBUG=ms_version=1 /usr/local/go/bin/go version)" = "go version {{ ms::go_version }} linux/$goarch" ]; \
++{{ ) else ( -}}
+ 	go version; \
++{{ ) end -}}
+ # make sure our reproducibile timestamp is probably still correct (best-effort inline reproducibility test)
+ 	epoch="$(stat -c '%Y' /target/usr/local/go)"; \
+ 	[ "$SOURCE_DATE_EPOCH" = "$epoch" ]; \
+diff --git a/Dockerfile-windows-servercore.template b/Dockerfile-windows-servercore.template
+index 54b955090c1f16..55c7736896c288 100644
+--- a/Dockerfile-windows-servercore.template
++++ b/Dockerfile-windows-servercore.template
+@@ -1,3 +1,4 @@
++{{ import "toolchain" as ms {search: "."} -}}
+ FROM mcr.microsoft.com/windows/{{ env.windowsVariant }}:{{ env.windowsRelease }}
+ 
+ # $ProgressPreference: https://github.com/PowerShell/PowerShell/issues/2138#issuecomment-251261324
+@@ -74,8 +75,12 @@ RUN $url = '{{ .arches["windows-amd64"].url }}'; \
+ 	Write-Host 'Removing ...'; \
+ 	Remove-Item go.zip -Force; \
+ 	\
+-	Write-Host 'Verifying install ("go version") ...'; \
+-	go version; \
++	$root = 'C:\Program Files\Go'; \
++	if ((Get-Content (Join-Path $root 'VERSION') -TotalCount 1) -cne ('go' + $env:GOLANG_VERSION) -or \
++		(Get-Content (Join-Path $root 'MICROSOFT_REVISION') -Raw).TrimEnd([char]13, [char]10) -cne '{{ ms::revision }}') { throw 'Unexpected Microsoft Go release metadata' }; \
++	$env:GOTOOLCHAIN = 'local'; $env:GODEBUG = 'ms_version=1'; \
++	$version = & (Join-Path $root 'bin\go.exe') version; \
++	if ($LASTEXITCODE -ne 0 -or $version -cne 'go version {{ ms::go_version }} windows/amd64') { throw ('Unexpected Go version: ' + $version) }; \
+ 	\
+ 	Write-Host 'Complete.';
+ 
