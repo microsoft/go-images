@@ -32,26 +32,52 @@ parameters:
   - ${ inlinetemplate "util/info.gen.yml" }:
       desc: This pipeline builds and publishes the Microsoft build of Go images.
 
+  # The Azure DevOps Builds - Get API defines buildId as an int32.
   - name: sourceBuildPipelineRunId
     displayName: >
-      The run ID (build ID) that produced the images that this run should publish. Use the default
-      value to build and publish new images during this run.
+      The positive decimal Azure build ID that produced the images to publish.
+      Leave the default to build and publish new images.
     type: string
     default: '$(Build.BuildId)'
 
   - name: publishRepoPrefix
-    displayName: >
-      The repo prefix to use when publishing images to the intermediate ACR.
-      Use "public/" when building an official branch.
-      Use "dev/" when building an unofficial or custom branch that shouldn't be published to MAR.
+    displayName:
+      ${ inlineif .official }: >
+        The repo prefix to use when publishing images to the intermediate ACR.
+        Use "public/" or "private/internal/" for official publication.
+        Use "dev/" for a run that shouldn't publish to MAR.
+      ${ inlineelse }: The repo prefix for the non-production ACR.
     type: string
     default:
       ${ inlineif .official }: 'public/'
       ${ inlineelse }: 'dev/'
+    values:
+      - ${ inlineif .official }:
+        - public/
+        - private/internal/
+      - dev/
 
 variables:
   - template: /eng/pipeline/variables/go-common.yml@self
   - template: /eng/pipeline/variables/secrets.yml@self
+  # These YAML values override definition-level queue variables. Readonly also prevents task
+  # logging commands from changing the values before the synced templates use them.
+  - name: imageBuilder.pathArgs
+    value: ''
+    readonly: true
+  - name: imageBuilder.queueArgs
+    value: ''
+    readonly: true
+  - ${{ if ne(parameters.sourceBuildPipelineRunId, '$(Build.BuildId)') }}:
+    - name: sourceBuildPipelineRunIdHasOnlyDecimalDigits
+      # Generate the Azure expression from digits 0 through 9 to keep this source concise.
+      value: ${ printf "${{eq(%s%s%s,'')}}" (repeat 10 "replace(") "parameters.sourceBuildPipelineRunId" (regexReplaceAll "([0-9])" (join "" (until 10)) ", '$1', '')") }
+    - name: sourceBuildPipelineRunIdIsPositiveInt32
+      value: >-
+        ${{ and(not(startsWith(parameters.sourceBuildPipelineRunId, '0')), ge(2147483647, parameters.sourceBuildPipelineRunId)) }}
+  - name: validatedSourceBuildPipelineRunId
+    value: ${{ iif(eq(parameters.sourceBuildPipelineRunId, '$(Build.BuildId)'), '$(Build.BuildId)', parameters.sourceBuildPipelineRunId) }}
+    readonly: true
   # Only official internal public/ publishes reach public MAR; skip private and ACR-only publishes.
   - name: waitForIngestionEnabled
     ${ inlineif .official }:
@@ -96,16 +122,19 @@ extends:
         enabled: true
         configFile: $(SDLConfigFileDir)/tsa/tsaoptions.json
     stages:
+      - ${{ if ne(parameters.sourceBuildPipelineRunId, '$(Build.BuildId)') }}:
+        - ${{ if or(eq(parameters.sourceBuildPipelineRunId, ''), eq(variables.sourceBuildPipelineRunIdHasOnlyDecimalDigits, 'False'), eq(variables.sourceBuildPipelineRunIdIsPositiveInt32, 'False')) }}:
+          - 'sourceBuildPipelineRunId must be $(Build.BuildId) or a decimal build ID from 1 through 2147483647': error
       - template:
           ${ inlineif .official }: /eng/pipeline/stages/publish-config-prod.yml@self
           ${ inlineelse }: /eng/pipeline/stages/publish-config-nonprod.yml@self
         parameters:
           enableSigning: true
-          sourceBuildPipelineRunId: ${{ parameters.sourceBuildPipelineRunId }}
+          sourceBuildPipelineRunId: ${{ variables.validatedSourceBuildPipelineRunId }}
           publishRepoPrefix: ${{ parameters.publishRepoPrefix }}
           stagesTemplate: /eng/docker-tools/templates/stages/dotnet/build-test-publish-repo.yml@self
           stagesTemplateParameters:
-            sourceBuildPipelineRunId: ${{ parameters.sourceBuildPipelineRunId }}
+            sourceBuildPipelineRunId: ${{ variables.validatedSourceBuildPipelineRunId }}
             buildMatrixCustomBuildLegGroupArgs: --custom-build-leg-group build
             versionsRepoRef: VersionsRepo
             noCache: true
