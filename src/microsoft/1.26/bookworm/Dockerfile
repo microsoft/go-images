@@ -88,7 +88,7 @@ RUN set -eux; \
 	tar -C /usr/local -xzf go.tgz; \
 	rm go.tgz; \
 	if [ "$(head -n 1 /usr/local/go/VERSION)" != "go$GOLANG_VERSION" ] || [ "$(cat /usr/local/go/MICROSOFT_REVISION)" != '1' ]; then \
-		echo >&2 'Unexpected Microsoft Go release metadata'; exit 1; \
+		echo >&2 'Unexpected Microsoft build of Go release metadata'; exit 1; \
 	fi; \
 	\
 # save the timestamp from the tarball so we can restore it for reproducibility, if necessary (see below)
