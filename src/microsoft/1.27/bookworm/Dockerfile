@@ -120,7 +120,8 @@ RUN set -eux; \
 	touch -t "$touchy" /target/usr/local /target/usr /target; \
 	\
 # smoke test
-	[ "$(GOTOOLCHAIN=local GODEBUG=ms_version=1 /usr/local/go/bin/go version)" = "go version go1.27.5-1-microsoft linux/$goarch" ]; \
+	version="$(GOTOOLCHAIN=local GODEBUG=ms_version=1 /usr/local/go/bin/go version)"; \
+	[ "$version" = "go version go1.27.5-1-microsoft linux/$goarch" ]; \
 # make sure our reproducibile timestamp is probably still correct (best-effort inline reproducibility test)
 	epoch="$(stat -c '%Y' /target/usr/local/go)"; \
 	[ "$SOURCE_DATE_EPOCH" = "$epoch" ]

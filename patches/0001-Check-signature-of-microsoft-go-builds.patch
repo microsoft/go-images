@@ -13,11 +13,11 @@ to the main tar.gz file URL. Other parts of the URL are random strings
 that are unique for each file. So, use the pgpSignatureUrl entry present
 in the Microsoft build of Go versions.json.
 
-Check the installed version and Microsoft revision on both platforms.
+Check the installed release metadata and go version output.
 ---
- Dockerfile-linux.template              | 41 +++++++++++++++++++++++++++++++++-
- Dockerfile-windows-servercore.template |  9 ++++++--
- 2 files changed, 47 insertions(+), 3 deletions(-)
+ Dockerfile-linux.template              | 42 +++++++++++++++++++++++++++++++++++-
+ Dockerfile-windows-servercore.template |  9 +++++++--
+ 2 files changed, 48 insertions(+), 3 deletions(-)
 
 diff --git a/Dockerfile-linux.template b/Dockerfile-linux.template
 index 6af4ce94203d7b..458b2367e0ae0b 100644
@@ -99,12 +99,13 @@ index 6af4ce94203d7b..458b2367e0ae0b 100644
  	\
  # save the timestamp from the tarball so we can restore it for reproducibility, if necessary (see below)
  	SOURCE_DATE_EPOCH="$(stat -c '%Y' /usr/local/go)"; \
-@@ -202,7 +237,11 @@ RUN set -eux; \
+@@ -202,7 +237,12 @@ RUN set -eux; \
  	\
  {{ ) else "" end -}}
  # smoke test
 +{{ if env.version != "tip" then ( -}}
-+	[ "$(GOTOOLCHAIN=local GODEBUG=ms_version=1 /usr/local/go/bin/go version)" = "go version {{ ms::go_version }} linux/$goarch" ]; \
++	version="$(GOTOOLCHAIN=local GODEBUG=ms_version=1 /usr/local/go/bin/go version)"; \
++	[ "$version" = "{{ ms::version_output("linux/$goarch") }}" ]; \
 +{{ ) else ( -}}
  	go version; \
 +{{ ) end -}}
@@ -131,7 +132,7 @@ index 54b955090c1f16..55c7736896c288 100644
 +		(Get-Content (Join-Path $root 'MICROSOFT_REVISION') -Raw).TrimEnd([char]13, [char]10) -cne '{{ ms::revision }}') { throw 'Unexpected Microsoft build of Go release metadata' }; \
 +	$env:GOTOOLCHAIN = 'local'; $env:GODEBUG = 'ms_version=1'; \
 +	$version = & (Join-Path $root 'bin\go.exe') version; \
-+	if ($LASTEXITCODE -ne 0 -or $version -cne 'go version {{ ms::go_version }} windows/amd64') { throw ('Unexpected Go version: ' + $version) }; \
++	if ($LASTEXITCODE -ne 0 -or $version -cne '{{ ms::version_output("windows/amd64") }}') { throw ('Unexpected Go version: ' + $version) }; \
  	\
  	Write-Host 'Complete.';
  
