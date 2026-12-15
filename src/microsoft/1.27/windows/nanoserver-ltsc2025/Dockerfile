@@ -31,8 +31,9 @@ ENV GOLANG_VERSION 1.27.5
 
 # Docker's Windows path parsing is absolutely *cursed*; please just trust me on this one -Tianon
 COPY --from=downloader ["C:\\\\Program Files\\\\Go","C:\\\\Program Files\\\\Go"]
+# sort converts Go's LF to the CRLF that findstr /X requires.
 RUN set "GOTOOLCHAIN=local" && set "GODEBUG=ms_version=1" && \
-	(for /f "delims=" %v in ('go version') do if "%v"=="go version go1.27.5-1-microsoft windows/amd64" exit /b 0) & \
-	exit /b 1
+	(go version | sort | findstr /X /C:"go version go1.27.5-1-microsoft windows/amd64") || \
+	(echo Unexpected Go version from Server Core image & exit /b 1)
 
 WORKDIR $GOPATH

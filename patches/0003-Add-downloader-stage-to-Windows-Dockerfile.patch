@@ -12,9 +12,11 @@ reference later.
 
 * https://github.com/docker/for-mac/issues/2155
 * https://github.com/moby/moby/issues/34482
+
+Verify that the copied Go binary matches the requested version and revision.
 ---
- Dockerfile-windows-nanoserver.template | 13 +++++++++++--
- 1 file changed, 11 insertions(+), 2 deletions(-)
+ Dockerfile-windows-nanoserver.template | 14 ++++++++++++--
+ 1 file changed, 12 insertions(+), 2 deletions(-)
 
 diff --git a/Dockerfile-windows-nanoserver.template b/Dockerfile-windows-nanoserver.template
 index 6fd53f64f59cbe..7c89a79a74c397 100644
@@ -31,15 +33,16 @@ index 6fd53f64f59cbe..7c89a79a74c397 100644
  FROM mcr.microsoft.com/windows/{{ env.windowsVariant }}:{{ env.windowsRelease }}
  
  SHELL ["cmd", "/S", "/C"]
-@@ -18,7 +25,9 @@ USER ContainerUser
+@@ -18,7 +25,10 @@ USER ContainerUser
  ENV GOLANG_VERSION {{ .version }}
  
  # Docker's Windows path parsing is absolutely *cursed*; please just trust me on this one -Tianon
 -COPY --from=golang:{{ .version }}-windowsservercore-{{ env.windowsRelease }} ["C:\\\\Program Files\\\\Go","C:\\\\Program Files\\\\Go"]
 -RUN go version
 +COPY --from=downloader ["C:\\\\Program Files\\\\Go","C:\\\\Program Files\\\\Go"]
++# sort converts Go's LF to the CRLF that findstr /X requires.
 +RUN set "GOTOOLCHAIN=local" && set "GODEBUG=ms_version=1" && \
-+	(for /f "delims=" %v in ('go version') do if "%v"=="go version {{ ms::go_version }} windows/amd64" exit /b 0) & \
-+	exit /b 1
++	(go version | sort | findstr /X /C:"{{ ms::version_output("windows/amd64") }}") || \
++	(echo Unexpected Go version from Server Core image & exit /b 1)
  
  WORKDIR $GOPATH
