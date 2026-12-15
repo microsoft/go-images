@@ -61,12 +61,7 @@ stages:
           repoPrefix: "${{ parameters.stagingRepoPrefix }}${{ parameters.sourceBuildPipelineRunId }}/"
         PublishRegistry:
           server: $(acr-test.server)
-          ${{ if eq(parameters.publishRepoPrefix, 'public/') }}:
-            repoPrefix: public/
-          ${{ if eq(parameters.publishRepoPrefix, 'private/internal/') }}:
-            repoPrefix: private/internal/
-          ${{ if eq(parameters.publishRepoPrefix, 'dev/') }}:
-            repoPrefix: dev/
+          repoPrefix: "${{ parameters.publishRepoPrefix }}"
         RegistryAuthentication:
           - server: $(acr-staging-test.server)
             resourceGroup: $(testResourceGroup)

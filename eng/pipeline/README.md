@@ -13,9 +13,8 @@ The official pipeline accepts `public/` (the default), `private/internal/`, and
 `dev/`. Use `dev/` for an official pipeline dry run. The unofficial pipeline
 accepts only `dev/` and uses the test ACR.
 
-Leave `sourceBuildPipelineRunId` at its default, `$(Build.BuildId)`, to use
-images built in the current run. To reuse images, enter the earlier build ID
-as a decimal integer from 1 through 2147483647, with no leading zeros or spaces.
+Leave `sourceBuildPipelineRunId` at its default, `0`, to use images built in the
+current run. To reuse images, enter the earlier build ID as a positive integer.
 Azure validates these parameters during template expansion, before scheduling
 any jobs.
 

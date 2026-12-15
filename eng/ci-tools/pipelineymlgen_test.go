@@ -31,29 +31,43 @@ func TestRollingPublicationPreview(t *testing.T) {
 		wantYAML   []string
 		wantError  string
 	}{
-		{name: "current build", wantYAML: []string{"--repo-prefix 'public/'", "build-staging/$(Build.BuildId)/"}},
 		{
-			name:     "retry private publish",
-			params:   map[string]string{"publishRepoPrefix": "private/internal/", "sourceBuildPipelineRunId": "2147483647"},
-			wantYAML: []string{"--repo-prefix 'private/internal/'", "build-staging/2147483647/"},
+			name:   "current build",
+			params: map[string]string{"sourceBuildPipelineRunId": "0"},
+			wantYAML: []string{
+				"IMAGEBUILDER_PUBLISH_REPO_PREFIX: public/",
+				"IMAGEBUILDER_BUILD_REPO_PREFIX: build-staging/$(Build.BuildId)/",
+			},
 		},
-		{name: "dry run", params: map[string]string{"publishRepoPrefix": "dev/"}, wantYAML: []string{"--repo-prefix 'dev/'"}},
+		{
+			name:   "retry private publish",
+			params: map[string]string{"publishRepoPrefix": "private/internal/", "sourceBuildPipelineRunId": "2147483647"},
+			wantYAML: []string{
+				"IMAGEBUILDER_PUBLISH_REPO_PREFIX: private/internal/",
+				"IMAGEBUILDER_BUILD_REPO_PREFIX: build-staging/2147483647/",
+			},
+		},
+		{name: "dry run", params: map[string]string{"publishRepoPrefix": "dev/"}, wantYAML: []string{"IMAGEBUILDER_PUBLISH_REPO_PREFIX: dev/"}},
 		{name: "unknown prefix", params: map[string]string{"publishRepoPrefix": "other/"}, wantError: "publishRepoPrefix"},
 		{name: "prefix with whitespace", params: map[string]string{"publishRepoPrefix": "dev/ "}, wantError: "publishRepoPrefix"},
 		{name: "quoted prefix", params: map[string]string{"publishRepoPrefix": `"dev/"`}, wantError: "publishRepoPrefix"},
 		{name: "multiline prefix", params: map[string]string{"publishRepoPrefix": "dev/\nother/"}, wantError: "publishRepoPrefix"},
 		{name: "command separator prefix", params: map[string]string{"publishRepoPrefix": "dev/; echo injected"}, wantError: "publishRepoPrefix"},
 		{name: "empty build ID", params: map[string]string{"sourceBuildPipelineRunId": ""}, wantError: "sourceBuildPipelineRunId"},
-		{name: "leading zero build ID", params: map[string]string{"sourceBuildPipelineRunId": "0123"}, wantError: "sourceBuildPipelineRunId must be"},
+		{name: "negative build ID", params: map[string]string{"sourceBuildPipelineRunId": "-1"}, wantError: "sourceBuildPipelineRunId must be"},
 		{name: "fractional build ID", params: map[string]string{"sourceBuildPipelineRunId": "12.5"}, wantError: "sourceBuildPipelineRunId must be"},
-		{name: "text build ID", params: map[string]string{"sourceBuildPipelineRunId": "not-a-build-id"}, wantError: "Unable to convert from String to Number"},
-		{name: "multiline build ID", params: map[string]string{"sourceBuildPipelineRunId": "12\n34"}, wantError: "Unable to convert from String to Number"},
-		{name: "quoted build ID", params: map[string]string{"sourceBuildPipelineRunId": `"123"`}, wantError: "Unable to convert from String to Number"},
+		{name: "fraction rounds to zero", params: map[string]string{"sourceBuildPipelineRunId": "0.000000000001"}, wantError: "sourceBuildPipelineRunId must be"},
+		{name: "text build ID", params: map[string]string{"sourceBuildPipelineRunId": "not-a-build-id"}, wantError: "not a valid Number"},
+		{name: "multiline build ID", params: map[string]string{"sourceBuildPipelineRunId": "12\n34"}, wantError: "not a valid Number"},
+		{name: "quoted build ID", params: map[string]string{"sourceBuildPipelineRunId": `"123"`}, wantError: "not a valid Number"},
 		{name: "out of range build ID", params: map[string]string{"sourceBuildPipelineRunId": "2147483648"}, wantError: "sourceBuildPipelineRunId must be"},
 		{
 			name:       "unofficial dev default",
 			unofficial: true,
-			wantYAML:   []string{"--repo-prefix 'dev/'"},
+			wantYAML: []string{
+				"IMAGEBUILDER_PUBLISH_REPO_PREFIX: dev/",
+				"IMAGEBUILDER_BUILD_REPO_PREFIX: build-staging/$(Build.BuildId)/",
+			},
 		},
 		{
 			name:       "unofficial rejects public prefix",

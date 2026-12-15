@@ -21,10 +21,10 @@ parameters:
   # The Azure DevOps Builds - Get API defines buildId as an int32.
   - name: sourceBuildPipelineRunId
     displayName: >
-      The positive decimal Azure build ID that produced the images to publish. Leave the default to build and publish new images.
+      The Azure build ID that produced the images to publish. Use 0 to build and publish new images in this run.
 
-    type: string
-    default: '$(Build.BuildId)'
+    type: number
+    default: 0
   - name: publishRepoPrefix
     displayName: The repo prefix for the non-production ACR.
     type: string
@@ -34,23 +34,16 @@ parameters:
 variables:
   - template: /eng/pipeline/variables/go-common.yml@self
   - template: /eng/pipeline/variables/secrets.yml@self
-  # These YAML values override definition-level queue variables. Readonly also prevents task
-  # logging commands from changing the values before the synced templates use them.
+  # The shared templates insert these variables into shell commands. Keep them
+  # empty so queuers cannot add free-form ImageBuilder arguments.
   - name: imageBuilder.pathArgs
     value: ''
     readonly: true
   - name: imageBuilder.queueArgs
     value: ''
     readonly: true
-  - ${{ if ne(parameters.sourceBuildPipelineRunId, '$(Build.BuildId)') }}:
-      - name: sourceBuildPipelineRunIdHasOnlyDecimalDigits
-        # Generate the Azure expression from digits 0 through 9 to keep this source concise.
-        value: ${{eq(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(parameters.sourceBuildPipelineRunId, '0', ''), '1', ''), '2', ''), '3', ''), '4', ''), '5', ''), '6', ''), '7', ''), '8', ''), '9', ''),'')}}
-      - name: sourceBuildPipelineRunIdIsPositiveInt32
-        value: >-
-          ${{ and(not(startsWith(parameters.sourceBuildPipelineRunId, '0')), ge(2147483647, parameters.sourceBuildPipelineRunId)) }}
   - name: validatedSourceBuildPipelineRunId
-    value: ${{ iif(eq(parameters.sourceBuildPipelineRunId, '$(Build.BuildId)'), '$(Build.BuildId)', parameters.sourceBuildPipelineRunId) }}
+    value: ${{ iif(eq(parameters.sourceBuildPipelineRunId, 0), '$(Build.BuildId)', format('{0}', parameters.sourceBuildPipelineRunId)) }}
     readonly: true
   # Only official internal public/ publishes reach public MAR; skip private and ACR-only publishes.
   - name: waitForIngestionEnabled
@@ -87,9 +80,15 @@ extends:
         enabled: true
         configFile: $(SDLConfigFileDir)/tsa/tsaoptions.json
     stages:
-      - ${{ if ne(parameters.sourceBuildPipelineRunId, '$(Build.BuildId)') }}:
-          - ? ${{ if or(eq(parameters.sourceBuildPipelineRunId, ''), eq(variables.sourceBuildPipelineRunIdHasOnlyDecimalDigits, 'False'), eq(variables.sourceBuildPipelineRunIdIsPositiveInt32, 'False')) }}
-            : - 'sourceBuildPipelineRunId must be $(Build.BuildId) or a decimal build ID from 1 through 2147483647': error
+      # Azure's number type accepts fractions and can round them when formatting
+      # them as strings. Check both the formatted value and the round trip.
+      - ? >-
+          ${{ if or(lt(parameters.sourceBuildPipelineRunId, 0),
+
+            gt(parameters.sourceBuildPipelineRunId, 2147483647),
+            contains(parameters.sourceBuildPipelineRunId, '.'),
+            ne(parameters.sourceBuildPipelineRunId, format('{0}', parameters.sourceBuildPipelineRunId))) }}
+        : - 'sourceBuildPipelineRunId must be 0 or a positive 32-bit build ID': error
       - template: /eng/pipeline/stages/publish-config-nonprod.yml@self
         parameters:
           enableSigning: true
