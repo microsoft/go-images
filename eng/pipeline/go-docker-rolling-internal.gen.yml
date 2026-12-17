@@ -36,6 +36,7 @@ parameters:
   - name: sourceBuildPipelineRunId
     displayName: >
       The Azure build ID that produced the images to publish.
+      The AzDO run ID (build ID) that produced the images to publish.
       Use 0 to build and publish new images in this run.
     type: number
     default: 0
