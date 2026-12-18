@@ -27,7 +27,7 @@ parameters:
   # The Azure DevOps Builds - Get API defines buildId as an int32.
   - name: sourceBuildPipelineRunId
     displayName: >
-      The Azure build ID that produced the images to publish. Use 0 to build and publish new images in this run.
+      The AzDO run ID (build ID) that produced the images to publish. Use 0 to build and publish new images in this run.
 
     type: number
     default: 0
@@ -51,7 +51,7 @@ variables:
   - name: imageBuilder.queueArgs
     value: ''
     readonly: true
-  - name: validatedSourceBuildPipelineRunId
+  - name: pipelineBuildID
     value: ${{ iif(eq(parameters.sourceBuildPipelineRunId, 0), '$(Build.BuildId)', format('{0}', parameters.sourceBuildPipelineRunId)) }}
     readonly: true
   # Only official internal public/ publishes reach public MAR; skip private and ACR-only publishes.
@@ -101,11 +101,11 @@ extends:
       - template: /eng/pipeline/stages/publish-config-prod.yml@self
         parameters:
           enableSigning: true
-          sourceBuildPipelineRunId: ${{ variables.validatedSourceBuildPipelineRunId }}
+          sourceBuildPipelineRunId: ${{ variables.pipelineBuildID }}
           publishRepoPrefix: ${{ parameters.publishRepoPrefix }}
           stagesTemplate: /eng/docker-tools/templates/stages/dotnet/build-test-publish-repo.yml@self
           stagesTemplateParameters:
-            sourceBuildPipelineRunId: ${{ variables.validatedSourceBuildPipelineRunId }}
+            sourceBuildPipelineRunId: ${{ variables.pipelineBuildID }}
             buildMatrixCustomBuildLegGroupArgs: --custom-build-leg-group build
             versionsRepoRef: VersionsRepo
             noCache: true
