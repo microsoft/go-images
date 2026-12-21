@@ -6,3 +6,15 @@ A code generator turns the `*.gen.yml` files into the actual `*.yml` files that 
 See [`eng/ci-tools/README.md`](../ci-tools/README.md) for more information about the code generator.
 
 See [Azure Pipelines YAML style](https://github.com/microsoft/go-infra/blob/main/docs/pipeline-yml-style.md) for more information about how these pipelines are written.
+
+## Rolling image publication
+
+The official pipeline accepts `public/` (the default) and `dev/`.
+Use `dev/` for an official pipeline dry run.
+The unofficial pipeline accepts only `dev/` and uses the test ACR.
+
+Leave `sourceBuildPipelineRunId` at its default, `0`, to use images built in the current run.
+To reuse images, enter the earlier build ID as a positive integer.
+Azure DevOps validates these parameters during template expansion, before scheduling any jobs.
+
+When reusing an earlier run, remove `build` from `stages`.
