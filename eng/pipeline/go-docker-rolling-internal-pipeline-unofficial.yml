@@ -42,7 +42,7 @@ variables:
   - name: imageBuilder.queueArgs
     value: ''
     readonly: true
-  - name: pipelineBuildID
+  - name: pipelineRunId
     value: ${{ iif(eq(parameters.sourceBuildPipelineRunId, 0), '$(Build.BuildId)', format('{0}', parameters.sourceBuildPipelineRunId)) }}
     readonly: true
   # Only official internal public/ publishes reach public MAR; skip private and ACR-only publishes.
@@ -92,11 +92,11 @@ extends:
       - template: /eng/pipeline/stages/publish-config-nonprod.yml@self
         parameters:
           enableSigning: true
-          sourceBuildPipelineRunId: ${{ variables.pipelineBuildID }}
+          sourceBuildPipelineRunId: ${{ variables.pipelineRunId }}
           publishRepoPrefix: ${{ parameters.publishRepoPrefix }}
           stagesTemplate: /eng/docker-tools/templates/stages/dotnet/build-test-publish-repo.yml@self
           stagesTemplateParameters:
-            sourceBuildPipelineRunId: ${{ variables.pipelineBuildID }}
+            sourceBuildPipelineRunId: ${{ variables.pipelineRunId }}
             buildMatrixCustomBuildLegGroupArgs: --custom-build-leg-group build
             versionsRepoRef: VersionsRepo
             noCache: true

@@ -33,12 +33,13 @@ parameters:
     default: 0
   - name: publishRepoPrefix
     displayName: |
-      The repo prefix to use when publishing images to the intermediate ACR. Use "public/" or "private/internal/" for official publication. Use "dev/" for a run that shouldn't publish to MAR.
+      The repo prefix to use when publishing images to the intermediate ACR. Use "public/" for official publication. Use "dev/" for a run that shouldn't publish to MAR.
     type: string
     default: public/
     values:
+      # Go doesn't use private/internal/ for releases today. Keep it in the
+      # shared publish config and officialRepoPrefixes in case MAR mirrors it.
       - public/
-      - private/internal/
       - dev/
 variables:
   - template: /eng/pipeline/variables/go-common.yml@self
@@ -51,7 +52,7 @@ variables:
   - name: imageBuilder.queueArgs
     value: ''
     readonly: true
-  - name: pipelineBuildID
+  - name: pipelineRunId
     value: ${{ iif(eq(parameters.sourceBuildPipelineRunId, 0), '$(Build.BuildId)', format('{0}', parameters.sourceBuildPipelineRunId)) }}
     readonly: true
   # Only official internal public/ publishes reach public MAR; skip private and ACR-only publishes.
@@ -101,11 +102,11 @@ extends:
       - template: /eng/pipeline/stages/publish-config-prod.yml@self
         parameters:
           enableSigning: true
-          sourceBuildPipelineRunId: ${{ variables.pipelineBuildID }}
+          sourceBuildPipelineRunId: ${{ variables.pipelineRunId }}
           publishRepoPrefix: ${{ parameters.publishRepoPrefix }}
           stagesTemplate: /eng/docker-tools/templates/stages/dotnet/build-test-publish-repo.yml@self
           stagesTemplateParameters:
-            sourceBuildPipelineRunId: ${{ variables.pipelineBuildID }}
+            sourceBuildPipelineRunId: ${{ variables.pipelineRunId }}
             buildMatrixCustomBuildLegGroupArgs: --custom-build-leg-group build
             versionsRepoRef: VersionsRepo
             noCache: true

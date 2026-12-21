@@ -9,7 +9,7 @@ See [Azure Pipelines YAML style](https://github.com/microsoft/go-infra/blob/main
 
 ## Rolling image publication
 
-The official pipeline accepts `public/` (the default), `private/internal/`, and `dev/`.
+The official pipeline accepts `public/` (the default) and `dev/`.
 Use `dev/` for an official pipeline dry run.
 The unofficial pipeline accepts only `dev/` and uses the test ACR.
 

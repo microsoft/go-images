@@ -40,14 +40,15 @@ func TestRollingPublicationPreview(t *testing.T) {
 			},
 		},
 		{
-			name:   "retry private publish",
-			params: map[string]string{"publishRepoPrefix": "private/internal/", "sourceBuildPipelineRunId": "2147483647"},
+			name:   "retry publish",
+			params: map[string]string{"publishRepoPrefix": "public/", "sourceBuildPipelineRunId": "2147483647"},
 			wantYAML: []string{
-				"IMAGEBUILDER_PUBLISH_REPO_PREFIX: private/internal/",
+				"IMAGEBUILDER_PUBLISH_REPO_PREFIX: public/",
 				"IMAGEBUILDER_BUILD_REPO_PREFIX: build-staging/2147483647/",
 			},
 		},
 		{name: "dry run", params: map[string]string{"publishRepoPrefix": "dev/"}, wantYAML: []string{"IMAGEBUILDER_PUBLISH_REPO_PREFIX: dev/"}},
+		{name: "official rejects private prefix", params: map[string]string{"publishRepoPrefix": "private/internal/"}, wantError: "publishRepoPrefix"},
 		{name: "unknown prefix", params: map[string]string{"publishRepoPrefix": "other/"}, wantError: "publishRepoPrefix"},
 		{name: "prefix with whitespace", params: map[string]string{"publishRepoPrefix": "dev/ "}, wantError: "publishRepoPrefix"},
 		{name: "quoted prefix", params: map[string]string{"publishRepoPrefix": `"dev/"`}, wantError: "publishRepoPrefix"},
