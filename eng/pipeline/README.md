@@ -14,7 +14,7 @@ Use `dev/` for an official pipeline dry run.
 The unofficial pipeline accepts only `dev/` and uses the test ACR.
 
 Leave `sourceBuildPipelineRunId` at its default, `0`, to use images built in the current run.
-To reuse images, enter the earlier build ID as a positive integer.
+To reuse images, enter the earlier build ID.
 Azure DevOps validates these parameters during template expansion, before scheduling any jobs.
 
 When reusing an earlier run, remove `build` from `stages`.
