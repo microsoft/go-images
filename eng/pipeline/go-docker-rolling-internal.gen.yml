@@ -53,8 +53,11 @@ parameters:
       ${ inlineelse }: 'dev/'
     values:
       - ${ inlineif .official }:
-        # Go doesn't use private/internal/ for releases today. Keep it in the
-        # shared publish config and officialRepoPrefixes in case MAR mirrors it.
+        # Don't let the user select private/internal/. We don't use it currently.
+        # The shared publish config and officialRepoPrefixes still support it,
+        # so if we do want to use private/internal/ in the future, only this
+        # list of values and the MAR-side config need to be updated.
+        # - private/internal/
         - public/
       - dev/
 
