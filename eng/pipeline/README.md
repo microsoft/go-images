@@ -17,4 +17,5 @@ Leave `sourceBuildPipelineRunId` at its default, `0`, to use images built in the
 To reuse images, enter the earlier build ID.
 Azure DevOps validates these parameters during template expansion, before scheduling any jobs.
 
-When reusing an earlier run, remove `build` from `stages`.
+When reusing an earlier run, open **Stages to run** on the second page of **Run pipeline** and clear **Build**.
+Under **Variables**, also remove `build` from `stages` so **Publish** can run without the post-build stage.
