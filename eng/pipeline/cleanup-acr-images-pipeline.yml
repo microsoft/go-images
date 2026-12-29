@@ -18,19 +18,21 @@ parameters:
       - "\U0001F535  cleanup-acr-images-pipeline.yml  \U0001F535 \U0001F535"
     default: "\U0001F535  cleanup-acr-images-pipeline.yml  \U0001F535 \U0001F535"
   - name: enableDryRun
-    displayName: Dry run. Use this to see what would be deleted without performing the deletion.
+    displayName: Dry run. Use this to see what would be deleted without performing
+      the deletion.
     default: false
     type: boolean
   - name: age
     displayName: >
-      Minimum age (in days) of images to clean up. Reduce if you need to clean up young images. For example, reducing it may be necessary to clear an unusually aggressive s360 alert.
-
+      Minimum age (in days) of images to clean up. Reduce if you need to clean up
+      young images. For example, reducing it may be necessary to clear an unusually
+      aggressive s360 alert.
     type: number
     default: 15
   - name: disableTSA
     displayName: >
-      [Debug input] Skip TSA reporting. Use when running a dev branch. This lets you avoid triggering false positive TSA notifications when testing out new modifications.
-
+      [Debug input] Skip TSA reporting. Use when running a dev branch. This lets you
+      avoid triggering false positive TSA notifications when testing out new modifications.
     type: boolean
     default: false
 schedules:
