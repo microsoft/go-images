@@ -26,14 +26,15 @@ parameters:
     default: "\U0001F535  go-docker-rolling-internal-pipeline.yml  \U0001F535 \U0001F535"
   - name: sourceBuildPipelineRunId
     displayName: >
-      The run ID (build ID) that produced the images that this run should publish. Use the default value to build and publish new images during this run.
-
+      The run ID (build ID) that produced the images that this run should publish.
+      Use the default value to build and publish new images during this run.
     type: string
     default: '$(Build.BuildId)'
   - name: publishRepoPrefix
     displayName: >
-      The repo prefix to use when publishing images to the intermediate ACR. Use "public/" when building an official branch. Use "dev/" when building an unofficial or custom branch that shouldn't be published to MAR.
-
+      The repo prefix to use when publishing images to the intermediate ACR. Use "public/"
+      when building an official branch. Use "dev/" when building an unofficial or
+      custom branch that shouldn't be published to MAR.
     type: string
     default: public/
 variables:
@@ -41,7 +42,8 @@ variables:
   - template: /eng/pipeline/variables/secrets.yml@self
   # Only official internal public/ publishes reach public MAR; skip private and ACR-only publishes.
   - name: waitForIngestionEnabled
-    value: ${{ and(eq(variables['System.TeamProject'], 'internal'), eq(parameters.publishRepoPrefix, 'public/')) }}
+    value: ${{ and(eq(variables['System.TeamProject'], 'internal'), eq(parameters.publishRepoPrefix,
+      'public/')) }}
 resources:
   repositories:
     - repository: 1ESPipelineTemplates
