@@ -144,7 +144,6 @@ RUN set -eux; \
 		gcc \
 		glibc \
 		glibc-devel \
-		iana-etc \
 		kernel-headers \
 		tar \
 		wget \
