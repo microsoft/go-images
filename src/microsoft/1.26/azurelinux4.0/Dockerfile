@@ -13,6 +13,8 @@ RUN set -eux; \
 	dnf install -y \
 		tar \
 		wget \
+		# The Azure Linux 4.0 core image doesn't include gzip, which "tar -z" needs to extract the Go tarball.
+		gzip \
 		# To reduce image size, the Azure Linux (aka CBL-Mariner) image doesn't include full ca-certificates: https://github.com/microsoft/azurelinux/issues/3563
 		# We need ca-certificates here to verify https://download.visualstudio.microsoft.com.
 		ca-certificates \
