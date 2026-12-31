@@ -41,6 +41,16 @@ The tags we recommend for Go projects inside Microsoft that are migrating to the
   mcr.microsoft.com/oss/go/microsoft/golang:1.26-azurelinux3.0
   ```
 
+* The [1.27 Azure Linux 4.0 tag](https://mcr.microsoft.com/en-us/artifact/mar/oss/go/microsoft/golang/tag/1.27-azurelinux4.0)
+  ```
+  mcr.microsoft.com/oss/go/microsoft/golang:1.27-azurelinux4.0
+  ```
+
+* The [1.26 Azure Linux 4.0 tag](https://mcr.microsoft.com/en-us/artifact/mar/oss/go/microsoft/golang/tag/1.26-azurelinux4.0)
+  ```
+  mcr.microsoft.com/oss/go/microsoft/golang:1.26-azurelinux4.0
+  ```
+
 For additional guidance, see the [Migration Guide][Migration Guide].
 
 ## Usage

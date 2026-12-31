@@ -1,0 +1,104 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: bot-for-go[bot] <199222863+bot-for-go[bot]@users.noreply.github.com>
+Date: Thu, 31 Dec 2026 14:28:45 -0800
+Subject: [PATCH] Add Azure Linux 4.0 support
+
+Azure Linux 4.0 uses the mcr.microsoft.com/azurelinux/core image and dnf instead of tdnf.
+---
+ Dockerfile-linux.template | 44 ++++++++++++++++++++++++++++++++-------
+ 1 file changed, 36 insertions(+), 8 deletions(-)
+
+diff --git a/Dockerfile-linux.template b/Dockerfile-linux.template
+index 0ab9820d9ce300..058ac1bcf4abbf 100644
+--- a/Dockerfile-linux.template
++++ b/Dockerfile-linux.template
+@@ -18,6 +18,20 @@
+ 	def azurelinux_repo:
+ 		if is_azurelinux_2 then ("cbl-mariner") else ("azurelinux") end
+ 	;
++	# Azure Linux 2.0 and 3.0 use tdnf and the "base/core" image. Azure Linux 4.0+ uses dnf and the "core" image.
++	def is_azurelinux_tdnf:
++		is_azurelinux_2 or azurelinux_version == "3.0"
++	;
++	def azurelinux_image:
++		if is_azurelinux_tdnf then
++			"mcr.microsoft.com/" + azurelinux_repo + "/base/core:" + azurelinux_version
++		else
++			"mcr.microsoft.com/azurelinux/core:" + (azurelinux_version | split(".")[0])
++		end
++	;
++	def azurelinux_pkg:
++		if is_azurelinux_tdnf then "tdnf" else "dnf" end
++	;
+ 
+ 	def is_fips:
+ 		(.branchSuffix // "") | contains("fips")
+@@ -25,20 +39,28 @@
+ {{ if is_alpine then ( -}}
+ FROM alpine:{{ alpine_version }} AS build
+ {{ ) elif is_azurelinux then ( -}}
+-FROM mcr.microsoft.com/{{ azurelinux_repo }}/base/core:{{ azurelinux_version }} AS build
++FROM {{ azurelinux_image }} AS build
+ 
+ # Dependencies needed to get the Go tarball. We never build Go from source in this Dockerfile.
+ RUN set -eux; \
+ # Upgrade all packages per https://eng.ms/docs/more/containers-secure-supply-chain/updating
+-	tdnf update -y; \
+-	tdnf install -y \
++	{{ azurelinux_pkg }} update -y; \
++	{{ azurelinux_pkg }} install -y \
+ 		tar \
+ 		wget \
++{{
++	if is_azurelinux_tdnf then "" else (
++-}}
++		# The Azure Linux 4.0 core image doesn't include gzip, which "tar -z" needs to extract the Go tarball.
++		gzip \
++{{
++	) end
++-}}
+ 		# To reduce image size, the Azure Linux (aka CBL-Mariner) image doesn't include full ca-certificates: https://github.com/microsoft/azurelinux/issues/3563
+ 		# We need ca-certificates here to verify https://download.visualstudio.microsoft.com.
+ 		ca-certificates \
+ 	; \
+-	tdnf clean all
++	{{ azurelinux_pkg }} clean all
+ {{ ) else ( -}}
+ FROM mcr.microsoft.com/mirror/docker/library/buildpack-deps:{{ env.variant }}-scm AS build
+ 
+@@ -308,17 +330,23 @@ FROM alpine:{{ alpine_version }}
+ 
+ RUN apk add --no-cache ca-certificates
+ {{ ) elif is_azurelinux then ( -}}
+-FROM mcr.microsoft.com/{{ azurelinux_repo }}/base/core:{{ azurelinux_version }}
++FROM {{ azurelinux_image }}
+ 
+ RUN set -eux; \
+ # Upgrade all packages per https://eng.ms/docs/more/containers-secure-supply-chain/updating
+-	tdnf update -y; \
+-	tdnf install -y \
++	{{ azurelinux_pkg }} update -y; \
++	{{ azurelinux_pkg }} install -y \
+ 		binutils \
+ 		gcc \
+ 		glibc \
+ 		glibc-devel \
++{{
++	if is_azurelinux_tdnf then (
++-}}
+ 		iana-etc \
++{{
++	) else "" end
++-}}
+ 		kernel-headers \
+ 		tar \
+ 		wget \
+@@ -348,7 +376,7 @@ RUN set -eux; \
+ 	) else "" end
+ -}}
+ 	; \
+-	tdnf clean all
++	{{ azurelinux_pkg }} clean all
+ 
+ {{ ) else ( -}}
+ FROM mcr.microsoft.com/mirror/docker/library/buildpack-deps:{{ env.variant }}-scm

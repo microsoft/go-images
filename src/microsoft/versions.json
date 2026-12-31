@@ -72,6 +72,7 @@
     "variants": [
       "bookworm",
       "azurelinux3.0",
+      "azurelinux4.0",
       "windows/windowsservercore-ltsc2025",
       "windows/windowsservercore-ltsc2022",
       "windows/nanoserver-ltsc2025",
@@ -156,6 +157,7 @@
     "variants": [
       "bookworm",
       "azurelinux3.0",
+      "azurelinux4.0",
       "windows/windowsservercore-ltsc2025",
       "windows/windowsservercore-ltsc2022",
       "windows/nanoserver-ltsc2025",
